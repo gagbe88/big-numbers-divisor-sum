@@ -10,6 +10,8 @@ for _i in range(2, isqrt(TOP) + 1):
         _start = _i * _i
         _sieve[_start::_i] = bytes((TOP - _start) // _i + 1)
 SMALL = [i for i in range(2, TOP + 1) if _sieve[i]]
+FAST = [p for p in SMALL if p < 1000]
+REST = [p for p in SMALL if p >= 1000]
 
 WITNESSES = (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37)
 BATCH = 512
@@ -89,18 +91,28 @@ def peel(m, acc):
         stack.append(v // d)
 
 
-def sigma(n):
-    acc = {}
-    m = n
-    for p in SMALL:
+def strip(m, acc, primes):
+    for p in primes:
         if p * p > m:
-            break
+            return m
         if m % p == 0:
             e = 0
             while m % p == 0:
                 m //= p
                 e += 1
             acc[p] = e
+            if m == 1:
+                return 1
+    return m
+
+
+def sigma(n):
+    acc = {}
+    m = strip(n, acc, FAST)
+    # A composite cofactor below 10**10 has a prime factor below 100000, so the
+    # rest of the table settles it outright; above that the split search is cheaper.
+    if m > 1 and m < 10 ** 10:
+        m = strip(m, acc, REST)
     if m > 1:
         peel(m, acc)
     total = 1
